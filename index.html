@@ -670,7 +670,7 @@ summary small.bad { color:var(--bad); }
 const __m = {};
 __m['js/config.js'] = (() => {
 // Every tunable number and every player-facing word lives here.
-const BUILD = 'Nov 28, 2026, 2:08 PM ET · 09bbe7a';   // the bundler replaces this with the build time and commit
+const BUILD = 'Nov 28, 2026, 4:13 PM ET · 3c96c9c';   // the bundler replaces this with the build time and commit
 const LABEL = { game: 'Houses', folk: 'Goys' };          // folk: the class beneath the bloodlines
 const START = 0;
 const END = 2027;
@@ -734,6 +734,7 @@ const CFG = {
   // capped at cap, then scaled by how loyal that land is (calm at loyalty 75+). At most `most` lands go in one succession.
   // Relatives. loy: where one starts; up/some/down: yearly change when given what they want, something else, or nothing;
   // leave: yearly chance a bitter one goes, taking takes + per x ability of your seat's following; house: how well a local house fills a post.
+  vary: { pop: .25, know: 150 },   // a new game: each land's people within this share of its true count, its knowledge within this many years (never past year 0)
   kin: { most: 3, start: 2, loy: 60, up: 4, some: 1, down: 3, bitter: 25, restless: 55, leave: .08, takes: .02, per: .008, stipend: .04, house: .8, run: .05 },
   // Loans. term: years to repay; rate: yearly interest for a clean record, risk more for each default remembered (memory
   // years), trust less for each loan repaid, never under floor; part: how much of its gold a lender will part with; years: how
@@ -1446,9 +1447,11 @@ function bury(W, h) {
 
 /* ---------- the world ---------- */
 // Adds land i to the world as it stands in year 0, with its houses. Returns the houses.
-function settle(W, i) {
+function settle(W, i, fresh) {   // fresh: a land added to an older save keeps its true figures
   const R = REGIONS[i], first = W.houses.length;
-  const r = W.regions[i] = { i, pop: R.pop, know: R.know, lit: curve(OURS.lit, R.know), wealth: curve(OURS.wealth, R.know), waste: 0,
+  // Every game a land starts a little bigger or smaller than it truly was, and a little behind where its knowledge truly stood.
+  const size = fresh ? 1 : range(W, 1 - CFG.vary.pop, 1 + CFG.vary.pop), know = fresh ? R.know : Math.min(START, Math.round(R.know + range(W, -CFG.vary.know, CFG.vary.know)));
+  const r = W.regions[i] = { i, size, from: know, pop: Math.round(R.pop * size * 10) / 10, know, lit: curve(OURS.lit, know), wealth: curve(OURS.wealth, know), waste: 0,
     ruler: -1, republic: false, since: W.year, shares: {}, works: { farms: 0, schools: 0, roads: 0 }, plague: null, immune: [], own: [], vacant: [] };
   const cuts = Array.from({ length: 3 + chance(W, .6) + chance(W, .25) }, (_, k) => (k ? .5 : 1.2) + rnd(W)), all = sum(cuts, c => c);
   cuts.forEach((c, k) => {
@@ -1461,7 +1464,7 @@ function settle(W, i) {
 // Brings an older save up to date: lands added to the end of REGIONS since it was made are settled, and newer fields filled in.
 function migrate(W) {
   const fresh = [];
-  for (let i = W.regions.length; i < REGIONS.length; i++) fresh.push(...settle(W, i));
+  for (let i = W.regions.length; i < REGIONS.length; i++) fresh.push(...settle(W, i, true));
   W.ledger ??= [];
   for (const r of W.regions) { r.own ??= []; r.vacant ??= []; }
   for (const h of W.houses) h.kin ??= [];
@@ -1953,7 +1956,7 @@ function stepRegion(W, r) {
   const R = REGIONS[r.i], aim = W.council.aim;
   learn(W, r, R, aim);
   r.lit += (clamp(curve(OURS.lit, r.know) * (.8 + .1 * r.works.schools), 0, .99) - r.lit) * .04;
-  const room = R.pop * curve(OURS.pop, Math.max(0, r.know)) / curve(OURS.pop, 0) * lerp(1, R.room, clamp((r.know - 1500) / 527, 0, 1)) * (1 + .03 * r.works.farms) * (1 + boon(W, r, 'farms'));
+  const room = R.pop * (r.size ?? 1) * curve(OURS.pop, Math.max(0, r.know)) / curve(OURS.pop, 0) * lerp(1, R.room, clamp((r.know - 1500) / 527, 0, 1)) * (1 + .03 * r.works.farms) * (1 + boon(W, r, 'farms'));
   r.pop = Math.max(.02, r.pop + r.pop * CFG.growth * (1 - r.pop / room) * (aim === 'growth' ? 1.3 : 1));
   r.waste *= .93;
   stepSeat(W, r);
@@ -2255,11 +2258,11 @@ __m['js/sim/actions.js'] = (() => {
 // note() is an optional line of detail shown beside a target: what the player needs to know to decide. rank() orders the targets on the page, best first.
 // reach() says why a house or land is not among the targets at all, so its own page can explain itself.
 // verb is the word on the button. said() gives the message shown after a routine action, when a log line would not do. bulk marks an action the player may run on every target at once. big marks one whose outcome gets a result card.
-const { CFG, JOBS, HOLDINGS, ASKS, FEASTS, PROJECTS, LABEL, TAXES, FUNDS, WORKS } = __m['js/config.js'];
+const { CFG, JOBS, WANTS, HOLDINGS, ASKS, FEASTS, PROJECTS, LABEL, TAXES, FUNDS, WORKS } = __m['js/config.js'];
 const { named } = __m['js/data/regions.js'];
 const { rnd, chance, sum, gold, people, pct } = __m['js/sim/util.js'];
 const { house, alive, holds, ruled, locals, balks, household, holder, job, grudge, strain, linked, reach, contacts, base, is, tied, atWar, opinion, sway, pactsOf, note, deed, addShare, allyAid, knows, workCap, routeCap, unit, fundCap, fronts, strength, seatHas } = __m['js/sim/state.js'];
-const { grown, adults, unwed, wed } = __m['js/sim/family.js'];
+const { grown, adults, unwed, wed, served } = __m['js/sim/family.js'];
 const { coup, purge, routOdds, startWar, assault } = __m['js/sim/conflict.js'];
 const { fill, owe, drop, grieve, terms, promise, pledge } = __m['js/sim/court.js'];
 const { loans, owed, atTerm, offer, ask, lend, repay, record } = __m['js/sim/loans.js'];
@@ -2314,6 +2317,10 @@ function frontLine(W, h, w) {
   return `${tide > .25 ? 'Winning' : tide < -.25 ? 'Losing' : 'Even'}. You ${gold((mine ? sa : sb) * 1000)} soldiers, they ${gold((mine ? sb : sa) * 1000)}, allies included`;
 }
 
+// How a relative takes what they were just given or lost. Children have no wants.
+const mood = (h, x) => (!h.kin.includes(x) ? '' : served(x) ? ` ${x.n} is pleased: it is what they wanted.`
+  : x.job || x.paid || x.runs || x.task ? ` It helps, but ${x.n} wants ${WANTS[x.want].text}.`
+  : ` ${x.n} now has nothing from you and will sour.`);
 const ACTIONS = {
   marry: {
     big: true, group: 'family', kind: 'house', label: 'Arrange a marriage', verb: 'Marry', hint: `Joins two houses for ${CFG.tieYears} years. They fight beside each other, and one inherits if the other's line fails.`,
@@ -2329,7 +2336,7 @@ const ACTIONS = {
   },
   ...Object.fromEntries(Object.keys(JOBS).map(k => [k, {
     group: 'family', kind: 'kid', label: `Appoint a ${JOBS[k].name.toLowerCase()}`, verb: JOBS[k].name, hint: JOBS[k].short,
-    said: (W, h, kid) => (kid.job === k ? `${kid.n} is now your ${JOBS[k].name.toLowerCase()}. ${JOBS[k].effect(kid.a)}.${JOBS[k].risk ? ` ${JOBS[k].risk}` : ''}` : `${kid.n} is no longer your ${JOBS[k].name.toLowerCase()}.`),
+    said: (W, h, kid) => (kid.job === k ? `${kid.n} is now your ${JOBS[k].name.toLowerCase()}. ${JOBS[k].effect(kid.a)}.${JOBS[k].risk ? ` ${JOBS[k].risk}` : ''}` : `${kid.n} is no longer your ${JOBS[k].name.toLowerCase()}.`) + mood(h, kid),
     targets: adults, now: h => household(h).find(x => x.job === k),
     swap: (W, h, kid) => taking(W, h, k, kid, kid.n),
     run(W, h, kid) {                                       // choosing the holder again relieves them; a house holding the post gives it up
@@ -2351,7 +2358,7 @@ const ACTIONS = {
   stipend: {
     group: 'family', kind: 'kid', label: 'Pay a stipend', verb: 'Stipend', hint: `Keep a relative in comfort for ${CFG.kin.stipend * 100}% of your income. It contents one who wants only that, and slows the souring of any other.`,
     targets: (W, h) => h.kin,
-    said: (W, h, x) => (x.paid ? `${x.n} now draws a stipend of ${CFG.kin.stipend * 100}% of your income.` : `${x.n}'s stipend is stopped.`),
+    said: (W, h, x) => (x.paid ? `${x.n} now draws a stipend of ${CFG.kin.stipend * 100}% of your income.` : `${x.n}'s stipend is stopped.`) + mood(h, x),
     run(W, h, x) { x.paid = !x.paid; },
   },
   branch: {
@@ -4059,7 +4066,7 @@ function research(W, h) {
   const seat = W.regions[h.seat], name = REGIONS[h.seat].name;
   const next = UNLOCKS.findIndex(u => techYear(u.tech) > seat.know), u = UNLOCKS[next];
   const eta = t => seat.gain === undefined ? UI.pacePending : seat.gain > 0 ? UI.yearsAway(Math.ceil((techYear(t.tech) - seat.know) / seat.gain)) : 'Research is not advancing';
-  const start = next > 0 ? techYear(UNLOCKS[next - 1].tech) : REGIONS[h.seat].know;
+  const start = next > 0 ? techYear(UNLOCKS[next - 1].tech) : W.regions[h.seat].from ?? REGIONS[h.seat].know;
   const goal = u ? techYear(u.tech) : start;
   const progress = u && goal > start ? Math.max(0, Math.min(100, (seat.know - start) / (goal - start) * 100)) : 100;
   const stat = (glyph, label, value) => `<div>${icon(glyph)}<span><small>${label}</small><b>${value}</b></span></div>`;
