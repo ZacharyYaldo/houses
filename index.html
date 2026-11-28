@@ -624,6 +624,24 @@ summary small.bad { color:var(--bad); }
 .family-buttons .off small { color:#e2a48f; }
 .family-member .posts button { min-height:44px; }
 .family-member .index-label { margin:2px 0; }
+
+/* Family page: each person's box is two lines tall and runs nearly edge to edge. Their own orders sit beside the name;
+   the four jobs share one line under it. The ruler's card is the original one, and the whole of it opens the house. */
+#sheet .family-member { gap:5px; padding:7px 8px; margin:6px -8px; }
+.family-member>header>div:first-of-type { flex:1; min-width:0; }
+.family-member h4 { font-size:18px; }
+.family-member>header .family-buttons { flex:none; grid-auto-flow:row; width:clamp(92px,31%,132px); gap:4px; }
+.family-member>header .family-buttons:empty { display:none; }
+.family-member>header .family-buttons button { min-height:34px; }
+.family-member>header .family-buttons button:only-child { min-height:40px; }
+.member-jobs { display:flex; align-items:center; gap:7px; margin:0; font-size:12px; color:var(--dim); }
+.member-jobs>span[data-tip] { flex:none; color:var(--gold); font-weight:650; }
+.member-jobs .posts { flex:1; min-width:0; grid-template-columns:1.05fr 1.3fr 1fr .8fr; gap:5px; }
+#sheet .member-jobs .posts button { min-height:36px; min-width:0; padding:3px 2px; font-size:12.5px; }
+@media(max-width:350px) { #sheet .member-jobs .posts button { font-size:11px; } .member-jobs { gap:5px; } }
+.ruler-card { position:relative; }
+.ruler-card>button { position:absolute; inset:0; width:100%; height:100%; border:0; background:none; border-radius:12px; }
+.family-member>header .family-buttons .off small { display:none; }   /* a blocked order's reason shows at the foot of the screen when it is tapped */
 </style>
 </head>
 <body>
@@ -647,7 +665,7 @@ summary small.bad { color:var(--bad); }
 const __m = {};
 __m['js/config.js'] = (() => {
 // Every tunable number and every player-facing word lives here.
-const BUILD = 'Nov 28, 2026, 11:28 AM ET · baa4a34';   // the bundler replaces this with the build time and commit
+const BUILD = 'Nov 28, 2026, 12:12 PM ET · 262e3f3';   // the bundler replaces this with the build time and commit
 const LABEL = { game: 'Houses', folk: 'Goys' };          // folk: the class beneath the bloodlines
 const START = 0;
 const END = 2027;
@@ -4061,10 +4079,11 @@ function children(W, h) {
 function personEntry(W,h,x,role) {
   const facts = ['Age '+(W.year-x.b), trait(x.t), tipped(TIPS.ability, 'Ability '+x.a+'/10'), role];
   const marriage = x.m === undefined ? '' : '<p>Married into '+ref(house(W,x.m))+'</p>';
+  const [own, rest] = personOrders(W, h, x);   // the person's own orders go beside the name, the rest under it
   const kin = h.kin.includes(x) ? `<p>Wants ${esc(WANTS[x.want].text)}${x.runs ? ' · Runs '+esc(HOLDINGS[x.runs.k].name)+' in '+esc(REGIONS[x.runs.r].name) : ''}</p>` : '';
   return `<article class="family-member" aria-label="${esc(x.n)}">
-    <header>${portrait({cul:h.cul,head:x})}<div><h4>${esc(x.n)}</h4><p class="member-facts">${facts.join(' · ')}</p>${marriage}${kin}</div></header>
-    ${personOrders(W,h,x)}</article>`;
+    <header>${portrait({cul:h.cul,head:x})}<div><h4>${esc(x.n)}</h4><p class="member-facts">${facts.join(' · ')}</p>${marriage}${kin}</div>${own}</header>
+    ${rest}</article>`;
 }
 function personOrders(W, h, x) {
   const kid = h.kids.includes(x), heir = heirOf(W, h) === x;
@@ -4076,9 +4095,8 @@ function personOrders(W, h, x) {
   const own = kid ? [button('tutor','Tutor'), x.heir ? '' : button('heir', heir ? 'Confirm as heir' : 'Name heir')] : [button('stipend', x.paid ? 'Stop stipend' : 'Pay stipend', pct(CFG.kin.stipend)+' of income')];
   const grants = ACTIONS.grant.targets(W, h).filter(t => t.to === x).map(t => order(W, h, 'grant', t, `Run the ${HOLDINGS[t.r.vacant[t.n].k].name.toLowerCase()} of ${REGIONS[t.r.i].name}`));
   const rules = `One holder aged ${CFG.adult} or older for each job, among your children, relatives and the houses of your seat. A job someone else holds shows their name: tap it twice to replace them. Tap a lit job to relieve its holder.`;
-  return `<div class="family-buttons">${own.join('')}</div>${grants.length ? '<div class="order-list">'+grants.join('')+'</div>' : ''}`
-    + `<section class="order-list">${labelLine(tipped(rules, 'Job at court'))}${posts(W, h, x)}</section>`
-    + (kid && unwed(W, h).includes(x) ? marriageOffers(W, h, x) : '');
+  const jobs = W.year - x.b >= CFG.adult ? `<div class="member-jobs">${tipped(rules, 'Jobs')}${posts(W, h, x)}</div>` : `<p class="member-jobs">Jobs open at ${CFG.adult}</p>`;
+  return [`<div class="family-buttons">${own.join('')}</div>`, (grants.length ? '<div class="order-list">' + grants.join('') + '</div>' : '') + jobs + (kid && unwed(W, h).includes(x) ? marriageOffers(W, h, x) : '')];
 }
 // The houses a child could marry into, the first few in view and the rest one tap away.
 function marriageOffers(W, h, x) {
@@ -4188,7 +4206,7 @@ function familyGroup(W, h) {
   const split = risk.length ? `<details class="action-section" data-section="split"><summary><span>If ${esc(h.head.n)} died today</span><small>up to ${pct(risk[0].odds)} a land</small>${icon('chevron')}</summary><div class="action-body"><p>Lands away from your seat may break away under a cousin when a head dies. At most ${CFG.split.most} go at once. Loyal followers, an able heir and fewer far lands all lower the chance.</p><ul class="job-list">${rows(risk, x => `<li><b>${REGIONS[x.r.i].name}</b> ${pct(x.odds)} chance · ${Math.round(x.r.shares[h.id].loy)}% loyal</li>`)}</ul></div></details>` : '';
   const history = `<details id="family-history" class="action-section history" data-section="line"><summary>${icon('scroll')}<span>${UI.history}</span>${icon('chevron')}</summary><ol class="family-line">${rows([...W.chron].reverse(), p => `<li><b>${esc(p.n)}</b><span>${p.from} – ${p.to ?? W.year}</span><small>${p.t} · Ability ${p.a}</small></li>`)}</ol></details>`;
   const jumps = `<div class="quick-orders family-jumps" role="group" aria-label="Family sections"><button data-family-jump="family-children">Children</button>${h.kin.length ? '<button data-family-jump="family-relatives">Relatives</button>' : ''}<button data-family-jump="family-history">History</button><button class="all-orders" data-open="actions">All actions</button></div>`;
-  return jumps + entry('house:'+h.id,h.head.n,'Head of house · '+h.head.t+' · Age '+(W.year-h.head.b)+' · Ability '+h.head.a+'/10',portrait(h)) + succession + stand + split + `<section id="family-children" class="children-section"><h3 tabindex="-1">${UI.children} <span class="count">${h.kids.length}</span></h3>${h.kids.length ? children(W, h) : `<div class="empty-state">${illustration('children')}<b>${UI.emptyChildren}</b><p>${UI.childrenHelp}</p></div>`}</section>
+  return jumps + `<div class="ruler-card">${hero(W, h)}<button data-open="house:${h.id}" aria-label="${esc(h.head.n)}, head of House ${esc(h.name)}. Open your house"></button></div>` + succession + stand + split + `<section id="family-children" class="children-section"><h3 tabindex="-1">${UI.children} <span class="count">${h.kids.length}</span></h3>${h.kids.length ? children(W, h) : `<div class="empty-state">${illustration('children')}<b>${UI.emptyChildren}</b><p>${UI.childrenHelp}</p></div>`}</section>
     ${h.kin.length ? `<section id="family-relatives" class="children-section"><h3 tabindex="-1">Relatives <span class="count">${h.kin.length}</span></h3>${relatives(W, h)}</section>` : ''}
     ${allies.length ? `<section><h3>${UI.alliances} · ${allies.length}</h3><ul class="allies">${rows(allies, o => `<li>${ref(o, true)}<small>${Math.max(0, CFG.tieYears - (W.year - h.ties[o.id]))} years remaining</small></li>`)}</ul></section>` : ''}<div class="family-branch">${actionSection(W,'branch')}</div>${history}`;
 }
