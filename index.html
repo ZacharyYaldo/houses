@@ -611,36 +611,39 @@ summary small.bad { color:var(--bad); }
 .order-list .child.post { margin:0; }
 
 .family-jumps { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:1fr; }
-.family-member { min-width:0; display:grid; gap:6px; padding:10px; margin:8px 0; border:1px solid var(--line); border-radius:5px; background:#10212c; }
-.family-member>header { display:flex; align-items:center; gap:9px; }
-.family-member>header .portrait { width:38px; height:42px; align-self:center; }
-.family-member h4 { margin:0; font:600 20px/1.15 Georgia,serif; }
-.family-member header p { font-size:13px; line-height:1.35; color:var(--dim); margin:2px 0 0; }
-.family-member header .member-facts { font-size:clamp(11px,3.15vw,13px); }
-.family-buttons { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:5px; }
-.family-buttons button { display:flex; flex-wrap:wrap; justify-content:center; align-content:center; align-items:baseline; gap:0 5px; min-width:0; min-height:36px; padding:2px 6px; font:600 13px/1.15 var(--body); }
-.family-buttons small { color:var(--gold); font:500 11px/1.15 var(--body); text-transform:none; letter-spacing:0; }
-.family-buttons .off small { color:#e2a48f; }
-.family-member .posts button { min-height:44px; }
+/* Family page: the children share one framed list and the relatives another, a rule between people. Each person has a
+   portrait and name with their switch (heir, stipend) beside it, a line of facts, and the four jobs joined in one strip. */
+.member-list { border:1px solid var(--line); border-radius:10px; background:#10212c; padding:0 10px; margin:8px -6px; }
+.family-member { min-width:0; display:grid; gap:5px; padding:9px 0 11px; }
+.family-member+.family-member { border-top:1px solid var(--line); }
+.family-member>header { display:flex; align-items:center; gap:10px; }
+.family-member>header .portrait { width:46px; height:50px; }
+.family-member h4 { flex:1; min-width:0; margin:0; font:600 21px/1.1 Georgia,serif; overflow-wrap:anywhere; }
+.family-member p { margin:0; font-size:13px; line-height:1.35; color:var(--dim); }
+.family-member .member-facts { font-size:clamp(11.5px,3.25vw,13.5px); }
+.family-member .member-wants { font-size:14px; color:var(--ink); }
+.member-about { display:flex; align-items:center; gap:8px; } .member-about>div { flex:1; min-width:0; display:grid; gap:2px; }
+.member-switch { flex:none; display:flex; align-items:center; gap:9px; }
+.member-switch>span { display:grid; gap:1px; text-align:left; } .member-switch b { font-size:13.5px; }
+.member-switch small { color:var(--dim); font:400 12px/1.2 var(--body); text-transform:none; letter-spacing:0; }
+.member-switch button { min-height:44px; padding:9px 0; border:0; background:none; }
+.member-switch i { display:block; position:relative; width:46px; height:26px; border-radius:13px; background:#4a5666; transition:background .15s; }
+.member-switch i::after { content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#f3f1ea; transition:transform .15s; }
+.member-switch [aria-checked=true] i { background:#3d8f72; } .member-switch [aria-checked=true] i::after { transform:translateX(20px); }
+.member-order { flex:none; display:flex; flex-wrap:wrap; align-items:baseline; align-content:center; gap:0 5px; min-height:36px; padding:2px 10px; font:600 13px/1.15 var(--body); }
+.member-order small { color:var(--gold); font:500 11px/1.15 var(--body); text-transform:none; letter-spacing:0; } .member-order.off small { display:none; }
+.member-jobs { position:relative; margin-top:9px; border:1px solid #5d6f86; border-radius:9px; background:#1c3350; }
+.member-jobs>span[data-tip] { position:absolute; top:-10px; left:9px; padding:0 6px; border-radius:4px; background:#10212c; color:var(--gold); font:650 12.5px/18px var(--body); }
+.member-jobs .posts { grid-template-columns:1.05fr 1.3fr 1fr .8fr; gap:0; }
+#sheet .member-jobs .posts button { min-width:0; min-height:40px; padding:5px 2px 3px; border:0; border-radius:0; background:none; font-size:13px; }
+#sheet .member-jobs .posts button+button { border-left:1px solid #5d6f86; }
+#sheet .member-jobs .posts button.on { background:#2f6b4c; color:#fff; }
+.member-jobs .posts button:first-child { border-radius:8px 0 0 8px; } .member-jobs .posts button:last-child { border-radius:0 8px 8px 0; }
+.member-note { font-size:12px; }
 .family-member .index-label { margin:2px 0; }
-
-/* Family page: each person's box is two lines tall and runs nearly edge to edge. Their own orders sit beside the name;
-   the four jobs share one line under it. The ruler's card is the original one, and the whole of it opens the house. */
-#sheet .family-member { gap:5px; padding:7px 8px; margin:6px -8px; }
-.family-member>header>div:first-of-type { flex:1; min-width:0; }
-.family-member h4 { font-size:18px; }
-.family-member>header .family-buttons { flex:none; grid-auto-flow:row; width:clamp(92px,31%,132px); gap:4px; }
-.family-member>header .family-buttons:empty { display:none; }
-.family-member>header .family-buttons button { min-height:34px; }
-.family-member>header .family-buttons button:only-child { min-height:40px; }
-.member-jobs { display:flex; align-items:center; gap:7px; margin:0; font-size:12px; color:var(--dim); }
-.member-jobs>span[data-tip] { flex:none; color:var(--gold); font-weight:650; }
-.member-jobs .posts { flex:1; min-width:0; grid-template-columns:1.05fr 1.3fr 1fr .8fr; gap:5px; }
-#sheet .member-jobs .posts button { min-height:36px; min-width:0; padding:3px 2px; font-size:12.5px; }
-@media(max-width:350px) { #sheet .member-jobs .posts button { font-size:11px; } .member-jobs { gap:5px; } }
+@media(max-width:350px) { #sheet .member-jobs .posts button { font-size:11.5px; } .family-member h4 { font-size:19px; } .member-switch { gap:6px; } }
 .ruler-card { position:relative; }
 .ruler-card>button { position:absolute; inset:0; width:100%; height:100%; border:0; background:none; border-radius:12px; }
-.family-member>header .family-buttons .off small { display:none; }   /* a blocked order's reason shows at the foot of the screen when it is tapped */
 </style>
 </head>
 <body>
@@ -664,7 +667,7 @@ summary small.bad { color:var(--bad); }
 const __m = {};
 __m['js/config.js'] = (() => {
 // Every tunable number and every player-facing word lives here.
-const BUILD = 'Nov 28, 2026, 12:57 PM ET · f7b7cf1';   // the bundler replaces this with the build time and commit
+const BUILD = 'Nov 28, 2026, 1:12 PM ET · 3ce7472';   // the bundler replaces this with the build time and commit
 const LABEL = { game: 'Houses', folk: 'Goys' };          // folk: the class beneath the bloodlines
 const START = 0;
 const END = 2027;
@@ -4072,30 +4075,34 @@ function research(W, h) {
 }
 // Every child in one card: who they are, where they stand in the succession, their job, and what can be done with them.
 function children(W, h) {
-  const heir = heirOf(W, h);
-  return rows(h.kids, k => personEntry(W,h,k,k === heir ? 'Heir' : 'Child'));
+  return rows(h.kids, k => personEntry(W,h,k));
 }
-function personEntry(W,h,x,role) {
-  const facts = ['Age '+(W.year-x.b), trait(x.t), tipped(TIPS.ability, 'Ability '+x.a+'/10'), role];
+function personEntry(W,h,x) {
+  const kid = h.kids.includes(x);
+  const facts = ['Age '+(W.year-x.b), trait(x.t), tipped(TIPS.ability, 'Ability '+x.a+'/10'), ...(kid ? [] : [temper(x)])];
   const marriage = x.m === undefined ? '' : '<p>Married into '+ref(house(W,x.m))+'</p>';
-  const [own, rest] = personOrders(W, h, x);   // the person's own orders go beside the name, the rest under it
-  const kin = h.kin.includes(x) ? `<p>Wants ${esc(WANTS[x.want].text)}${x.runs ? ' · Runs '+esc(HOLDINGS[x.runs.k].name)+' in '+esc(REGIONS[x.runs.r].name) : ''}</p>` : '';
+  const [flip, side, rest] = personOrders(W, h, x);   // a switch beside the name, a one-off order beside the facts, the rest underneath
+  const kin = kid ? '' : `<p class="member-wants">Wants ${esc(WANTS[x.want].text)}${x.runs ? ' · Runs '+esc(HOLDINGS[x.runs.k].name)+' in '+esc(REGIONS[x.runs.r].name) : ''}</p>`;
   return `<article class="family-member" aria-label="${esc(x.n)}">
-    <header>${portrait({cul:h.cul,head:x})}<div><h4>${esc(x.n)}</h4><p class="member-facts">${facts.join(' · ')}</p>${marriage}${kin}</div>${own}</header>
+    <header>${portrait({cul:h.cul,head:x})}<h4>${esc(x.n)}</h4>${flip}</header>
+    <div class="member-about"><div><p class="member-facts">${facts.join(' · ')}</p>${marriage}${kin}</div>${side}</div>
     ${rest}</article>`;
 }
 function personOrders(W, h, x) {
-  const kid = h.kids.includes(x), heir = heirOf(W, h) === x;
-  function button(id, label, terms = '') {
-    const a = ACTIONS[id], why = barred(W,h,id,x), fee = cost(W,h,id,x);
-    const detail = why ? why.split('. ')[0] : terms || (fee ? gold(fee)+' gold' : '');
-    return `<button data-act="${id}" data-t="${targetId(a,h,x)}" title="${esc(a.hint)}"${off(why)}>${esc(label)}${detail ? '<small>'+esc(detail)+'</small>' : ''}</button>`;
+  const kid = h.kids.includes(x), heir = heirOf(W, h) === x, age = W.year - x.b;
+  // A switch for something that stays on or off. Its label explains it when pressed; the switch itself flips it, or says why it cannot.
+  function flip(id, on, label, terms) {
+    const a = ACTIONS[id], why = barred(W,h,id,x);
+    return `<div class="member-switch"><span>${tipped(a.hint, `<b>${label}</b>`)}${terms ? `<small>${terms}</small>` : ''}</span><button role="switch" aria-checked="${on}" aria-label="${label}" data-act="${id}" data-t="${targetId(a,h,x)}"${why ? ` aria-disabled="true" data-why="${esc(why)}"` : ''}><i></i></button></div>`;
   }
-  const own = kid ? [button('tutor','Tutor'), x.heir ? '' : button('heir', heir ? 'Confirm as heir' : 'Name heir')] : [button('stipend', x.paid ? 'Stop stipend' : 'Pay stipend', pct(CFG.kin.stipend)+' of income')];
+  const fee = cost(W,h,'tutor',x), taught = kid && x.a < 10 && age < CFG.tutor.until;   // no tutor button once a child can never be taught again
+  const why = taught && barred(W,h,'tutor',x);
+  const tutor = taught ? `<button class="member-order${why ? ' off' : ''}" data-act="tutor" data-t="${targetId(ACTIONS.tutor,h,x)}" data-tip="${esc(ACTIONS.tutor.hint)}"${why ? ` aria-disabled="true" data-why="${esc(why)}"` : ''}>Tutor<small>${gold(fee)} gold</small></button>` : '';
   const grants = ACTIONS.grant.targets(W, h).filter(t => t.to === x).map(t => order(W, h, 'grant', t, `Run the ${HOLDINGS[t.r.vacant[t.n].k].name.toLowerCase()} of ${REGIONS[t.r.i].name}`));
   const rules = `One holder aged ${CFG.adult} or older for each job, among your children, relatives and the houses of your seat. A job someone else holds shows their name: tap it twice to replace them. Tap a lit job to relieve its holder.`;
-  const jobs = W.year - x.b >= CFG.adult ? `<div class="member-jobs">${tipped(rules, 'Jobs')}${posts(W, h, x)}</div>` : `<p class="member-jobs">Jobs open at ${CFG.adult}</p>`;
-  return [`<div class="family-buttons">${own.join('')}</div>`, (grants.length ? '<div class="order-list">' + grants.join('') + '</div>' : '') + jobs + (kid && unwed(W, h).includes(x) ? marriageOffers(W, h, x) : '')];
+  const jobs = age >= CFG.adult ? `<div class="member-jobs">${tipped(rules, 'Jobs')}${posts(W, h, x)}</div>` : `<p class="member-note">Jobs open at ${CFG.adult}</p>`;
+  return [kid ? flip('heir', heir, 'Heir', x.heir ? 'Named' : heir ? 'Eldest' : '') : flip('stipend', !!x.paid, 'Stipend', pct(CFG.kin.stipend)+' of income'), tutor,
+    (grants.length ? '<div class="order-list">' + grants.join('') + '</div>' : '') + jobs + (kid && unwed(W, h).includes(x) ? marriageOffers(W, h, x) : '')];
 }
 // The houses a child could marry into, the first few in view and the rest one tap away.
 function marriageOffers(W, h, x) {
@@ -4111,7 +4118,7 @@ const posts = (W, h, x) => `<div class="child-acts posts">${W.year - x.b >= CFG.
 const heldBy = (W, h, k, me) => { const who = holder(W, h, k); return who && who !== me ? `<small>${esc(who.head ? `H. ${who.name}` : who.n)}</small>` : ''; };
 // The relatives at court: what each wants, how they stand with the head, and what they would take with them if they left.
 function relatives(W, h) {
-  return rows(h.kin,x=>personEntry(W,h,x,temper(x)));
+  return rows(h.kin,x=>personEntry(W,h,x));
 }
 
 // Loans on the Trade page, once there is one: what the house owes and is owed, loan by loan, and its own credit.
@@ -4205,8 +4212,8 @@ function familyGroup(W, h) {
   const split = risk.length ? `<details class="action-section" data-section="split"><summary><span>If ${esc(h.head.n)} died today</span><small>up to ${pct(risk[0].odds)} a land</small>${icon('chevron')}</summary><div class="action-body"><p>Lands away from your seat may break away under a cousin when a head dies. At most ${CFG.split.most} go at once. Loyal followers, an able heir and fewer far lands all lower the chance.</p><ul class="job-list">${rows(risk, x => `<li><b>${REGIONS[x.r.i].name}</b> ${pct(x.odds)} chance · ${Math.round(x.r.shares[h.id].loy)}% loyal</li>`)}</ul></div></details>` : '';
   const history = `<details id="family-history" class="action-section history" data-section="line"><summary>${icon('scroll')}<span>${UI.history}</span>${icon('chevron')}</summary><ol class="family-line">${rows([...W.chron].reverse(), p => `<li><b>${esc(p.n)}</b><span>${p.from} – ${p.to ?? W.year}</span><small>${p.t} · Ability ${p.a}</small></li>`)}</ol></details>`;
   const jumps = `<div class="quick-orders family-jumps" role="group" aria-label="Family sections"><button data-family-jump="family-children">Children</button>${h.kin.length ? '<button data-family-jump="family-relatives">Relatives</button>' : ''}<button data-family-jump="family-history">History</button><button class="all-orders" data-open="actions">All actions</button></div>`;
-  return jumps + `<div class="ruler-card">${hero(W, h)}<button data-open="house:${h.id}" aria-label="${esc(h.head.n)}, head of House ${esc(h.name)}. Open your house"></button></div>` + succession + stand + split + `<section id="family-children" class="children-section"><h3 tabindex="-1">${UI.children} <span class="count">${h.kids.length}</span></h3>${h.kids.length ? children(W, h) : `<div class="empty-state">${illustration('children')}<b>${UI.emptyChildren}</b><p>${UI.childrenHelp}</p></div>`}</section>
-    ${h.kin.length ? `<section id="family-relatives" class="children-section"><h3 tabindex="-1">Relatives <span class="count">${h.kin.length}</span></h3>${relatives(W, h)}</section>` : ''}
+  return jumps + `<div class="ruler-card">${hero(W, h)}<button data-open="house:${h.id}" aria-label="${esc(h.head.n)}, head of House ${esc(h.name)}. Open your house"></button></div>` + succession + stand + split + `<section id="family-children" class="children-section"><h3 tabindex="-1">${UI.children} <span class="count">${h.kids.length}</span></h3>${h.kids.length ? `<div class="member-list">${children(W, h)}</div>` : `<div class="empty-state">${illustration('children')}<b>${UI.emptyChildren}</b><p>${UI.childrenHelp}</p></div>`}</section>
+    ${h.kin.length ? `<section id="family-relatives" class="children-section"><h3 tabindex="-1">Relatives <span class="count">${h.kin.length}</span></h3><div class="member-list">${relatives(W, h)}</div></section>` : ''}
     ${allies.length ? `<section><h3>${UI.alliances} · ${allies.length}</h3><ul class="allies">${rows(allies, o => `<li>${ref(o, true)}<small>${Math.max(0, CFG.tieYears - (W.year - h.ties[o.id]))} years remaining</small></li>`)}</ul></section>` : ''}<div class="family-branch">${actionSection(W,'branch')}</div>${history}`;
 }
 
@@ -4485,7 +4492,7 @@ function sheet(W, open, picking, back = false) {
     art=REGIONS[o.seat].name==='Egypt' ? 'nile' : 'court'; body=h && !picking ? houseDossier(W,h,o) : family(W,o.id);
   } else if (kind==='person') {
     const x=household(h)[arg]; if (!x) return sheet(W,'group:family',picking,back);
-    name=esc(x.n); sub='House '+esc(h.name); mark=portrait({cul:h.cul,head:x}); body=personEntry(W,h,x,h.kids.includes(x) ? (heirOf(W,h)===x ? 'Heir' : 'Child') : temper(x));
+    name=esc(x.n); sub='House '+esc(h.name); mark=portrait({cul:h.cul,head:x}); body=personEntry(W,h,x);
 
   } else if (kind==='settings') {
     name='Settings & help'; body=`<button data-go="music">Toggle music</button><button data-go="title">Return to title</button>${fold('guide','How to play','Game guide',rows(Object.entries(GUIDE),([k,items])=>labelLine(esc((GROUPS[k] || k).replace(/^./,c=>c.toUpperCase()))) + rows(items,([n,t])=>'<p><b>'+esc(n)+'</b> '+esc(t)+'</p>')))}${stamp}`;
