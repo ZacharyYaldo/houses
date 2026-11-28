@@ -600,6 +600,21 @@ summary small.bad { color:var(--bad); }
 .order-list.danger .action-row { border-color:#5b4446; background:#231c22; }
 .order-list .posts button { min-height:44px; }
 .order-list .child.post { margin:0; }
+
+.family-jumps { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:1fr; }
+.family-member { min-width:0; display:grid; gap:6px; padding:10px; margin:8px 0; border:1px solid var(--line); border-radius:5px; background:#10212c; }
+.family-member>header { display:flex; align-items:center; gap:9px; }
+.family-member>header .portrait { width:38px; height:42px; align-self:center; }
+.family-member h4 { margin:0; font:600 20px/1.15 Georgia,serif; }
+.family-member header p { font-size:13px; line-height:1.35; color:var(--dim); margin:2px 0 0; }
+.family-member .member-orders { grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr)); align-items:stretch; }
+.family-member .member-orders .order-choice { display:flex; flex-direction:column; justify-content:space-between; align-items:stretch; padding:6px; gap:4px; }
+.family-member .member-orders .order-choice b { font:650 13px/1.2 var(--body); }
+.family-member .member-orders button[data-act] { min-width:0; width:100%; }
+.family-member .member-orders .order-choice:only-child { flex-direction:row; align-items:center; }
+.family-member .member-orders .order-choice:only-child button { width:auto; min-width:70px; }
+.family-member .posts button { min-height:44px; }
+.family-member .index-label { margin:2px 0; }
 </style>
 </head>
 <body>
@@ -623,7 +638,7 @@ summary small.bad { color:var(--bad); }
 const __m = {};
 __m['js/config.js'] = (() => {
 // Every tunable number and every player-facing word lives here.
-const BUILD = 'Nov 28, 2026, 12:14 AM ET · 1ead244';   // the bundler replaces this with the build time and commit
+const BUILD = 'Nov 28, 2026, 10:20 AM ET · 707d950';   // the bundler replaces this with the build time and commit
 const LABEL = { game: 'Houses', folk: 'Goys' };          // folk: the class beneath the bloodlines
 const START = 0;
 const END = 2027;
@@ -4035,17 +4050,20 @@ function children(W, h) {
   return rows(h.kids, k => personEntry(W,h,k,k === heir ? 'Heir' : 'Child'));
 }
 function personEntry(W,h,x,role) {
-  return entry('person:'+household(h).indexOf(x),x.n,`${role} · Age ${W.year-x.b} · ${x.job ? JOBS[x.job].name : x.t}`, portrait({cul:h.cul,head:x}));
+  const facts = [role, 'Age '+(W.year-x.b), trait(x.t), tipped(TIPS.ability,'Ability '+x.a+'/10')];
+  if (x.job) facts.push(JOBS[x.job].name);
+  if (x.m !== undefined) facts.push('Married into '+ref(house(W,x.m)));
+  const kin = h.kin.includes(x) ? `<p>Wants ${esc(WANTS[x.want].text)}${x.runs ? ' · Runs '+esc(HOLDINGS[x.runs.k].name)+' in '+esc(REGIONS[x.runs.r].name) : ''}</p>` : '';
+  return `<article class="family-member" aria-label="${esc(x.n)}">
+    <header>${portrait({cul:h.cul,head:x})}<div><h4>${esc(x.n)}</h4><p>${facts.join(' · ')}</p>${kin}</div></header>
+    ${personOrders(W,h,x)}</article>`;
 }
-function personPage(W, h, x) {
-  const kid = h.kids.includes(x), heir = heirOf(W, h) === x, of = (id, label, verb) => order(W, h, id, x, label, verb);
-  const status = lineRow('Age', W.year - x.b) + lineRow('Trait', trait(x.t)) + lineRow('Ability', tipped(TIPS.ability, `${x.a}/10`)) + lineRow('Job', x.job ? JOBS[x.job].name : 'None');
-  const spouse = x.m === undefined ? '' : lineRow('Married into', ref(house(W, x.m)));
-  const kin = kid ? '' : lineRow('Disposition', temper(x)) + lineRow('Wants', WANTS[x.want].text) + (x.runs ? lineRow('Runs', `${HOLDINGS[x.runs.k].name} · ${REGIONS[x.runs.r].name}`) : '');
-  const own = kid ? [of('tutor'), x.heir ? '' : of('heir', heir ? 'Confirm as heir' : 'Name heir', heir ? 'Confirm' : 'Name heir')] : [of('stipend', x.paid ? 'Stop the stipend' : 'Pay a stipend', x.paid ? 'Stop' : 'Pay')];
+function personOrders(W, h, x) {
+  const kid = h.kids.includes(x), heir = heirOf(W, h) === x, of = (id, label, verb, line) => order(W, h, id, x, label, verb, line);
+  const own = kid ? [of('tutor'), x.heir ? '' : of('heir', heir ? 'Confirm as heir' : 'Name heir', heir ? 'Confirm' : 'Name heir')] : [of('stipend', x.paid ? 'Stop the stipend' : 'Pay a stipend', x.paid ? 'Stop' : 'Pay', pct(CFG.kin.stipend) + ' of your income per year')];
   const grants = ACTIONS.grant.targets(W, h).filter(t => t.to === x).map(t => order(W, h, 'grant', t, `Run the ${HOLDINGS[t.r.vacant[t.n].k].name.toLowerCase()} of ${REGIONS[t.r.i].name}`));
   const rules = `One holder aged ${CFG.adult} or older for each job, among your children, relatives and the houses of your seat. A job someone else holds shows their name: tap it twice to replace them. Tap a lit job to relieve its holder.`;
-  return `<div class="dossier-ledger">${status}${spouse}${kin}</div>` + orders('Orders', [...own, ...grants])
+  return `<div class="member-orders order-list">${[...own,...grants].filter(Boolean).join('')}</div>`
     + `<section class="order-list">${labelLine(tipped(rules, 'Job at court'))}${posts(W, h, x)}</section>`
     + (kid && unwed(W, h).includes(x) ? marriageOffers(W, h, x) : '');
 }
@@ -4054,7 +4072,7 @@ function marriageOffers(W, h, x) {
   const choices = ACTIONS.marry.targets(W, h).filter(o => !barred(W, h, 'marry', o)), near = 4;
   const row = o => `<div class="action-row order-choice"><span>${ref(o)}<small>${esc(unwed(W, o)[0].n)} · ${esc(ACTIONS.marry.note(W, h, o))}</small></span><button data-act="marry" data-t="${o.id}" data-child="${h.kids.indexOf(x)}">Marry<em>${gold(cost(W, h, 'marry', o))} gold</em></button></div>`;
   return `<section class="order-list">${labelLine(tipped(ACTIONS.marry.hint, 'Arrange a marriage') + (choices.length ? ` · ${choices.length}` : ''))}${choices.length ? rows(choices.slice(0, near), row) : '<p class="order-hint">No match of age that you can afford.</p>'}`
-    + (choices.length > near ? fold('matches', `${choices.length - near} more matches`, '', rows(choices.slice(near), row)) : '') + '</section>';
+    + (choices.length > near ? fold('matches-'+h.kids.indexOf(x), `${choices.length - near} more matches`, '', rows(choices.slice(near), row)) : '') + '</section>';
 }
 // One button that turns something on or off for a child or relative: lit while on, greyed out with the reason when barred.
 const tap = (W, h, id, x, label, on) => `<button data-act="${id}" data-t="${household(h).indexOf(x)}"${on ? ' class="on"' : off(barred(W, h, id, x))}>${label}</button>`;
@@ -4155,10 +4173,11 @@ function familyGroup(W, h) {
     <p>Under ${CFG.contest.safe * 100}%, the strongest voice against names a price when ${esc(h.head.n)} dies. Under ${CFG.contest.war * 100}%, refusing it means civil war. Visit a house to ask for its support, or give a relative what they want.</p>
     <ul class="allies notes">${rows(court, v => `<li><b>${v.o ? ref(v.o) : esc(v.name)}</b> <em class="side ${v.side > 0 ? 'for' : v.side < 0 ? 'against' : ''}">${v.side > 0 ? 'For' : v.side < 0 ? 'Against' : 'Undecided'}</em><small>Weight ${Math.round(v.w)}</small></li>`)}</ul></div></details>` : '';
   const split = risk.length ? `<details class="action-section" data-section="split"><summary><span>If ${esc(h.head.n)} died today</span><small>up to ${pct(risk[0].odds)} a land</small>${icon('chevron')}</summary><div class="action-body"><p>Lands away from your seat may break away under a cousin when a head dies. At most ${CFG.split.most} go at once. Loyal followers, an able heir and fewer far lands all lower the chance.</p><ul class="job-list">${rows(risk, x => `<li><b>${REGIONS[x.r.i].name}</b> ${pct(x.odds)} chance · ${Math.round(x.r.shares[h.id].loy)}% loyal</li>`)}</ul></div></details>` : '';
-  const history = `<details class="action-section history" data-section="line"><summary>${icon('scroll')}<span>${UI.history}</span>${icon('chevron')}</summary><ol class="family-line">${rows([...W.chron].reverse(), p => `<li><b>${esc(p.n)}</b><span>${p.from} – ${p.to ?? W.year}</span><small>${p.t} · Ability ${p.a}</small></li>`)}</ol>${actionSection(W,'branch')}</details>`;
-  return entry('house:'+h.id,h.head.n,'Head of house · '+h.head.t+' · Age '+(W.year-h.head.b),portrait(h)) + succession + stand + split + `<section class="children-section"><h3>${UI.children} <span class="count">${h.kids.length}</span></h3>${h.kids.length ? children(W, h) : `<div class="empty-state">${illustration('children')}<b>${UI.emptyChildren}</b><p>${UI.childrenHelp}</p></div>`}</section>
-    ${h.kin.length ? `<section class="children-section"><h3>Relatives <span class="count">${h.kin.length}</span></h3>${relatives(W, h)}</section>` : ''}
-    ${allies.length ? `<section><h3>${UI.alliances} · ${allies.length}</h3><ul class="allies">${rows(allies, o => `<li>${ref(o, true)}<small>${Math.max(0, CFG.tieYears - (W.year - h.ties[o.id]))} years remaining</small></li>`)}</ul></section>` : ''}${history}`;
+  const history = `<details id="family-history" class="action-section history" data-section="line"><summary>${icon('scroll')}<span>${UI.history}</span>${icon('chevron')}</summary><ol class="family-line">${rows([...W.chron].reverse(), p => `<li><b>${esc(p.n)}</b><span>${p.from} – ${p.to ?? W.year}</span><small>${p.t} · Ability ${p.a}</small></li>`)}</ol></details>`;
+  const jumps = `<div class="quick-orders family-jumps" role="group" aria-label="Family sections"><button data-family-jump="family-children">Children</button>${h.kin.length ? '<button data-family-jump="family-relatives">Relatives</button>' : ''}<button data-family-jump="family-history">History</button><button class="all-orders" data-open="actions">All actions</button></div>`;
+  return jumps + entry('house:'+h.id,h.head.n,'Head of house · '+h.head.t+' · Age '+(W.year-h.head.b)+' · Ability '+h.head.a+'/10',portrait(h)) + succession + stand + split + `<section id="family-children" class="children-section"><h3 tabindex="-1">${UI.children} <span class="count">${h.kids.length}</span></h3>${h.kids.length ? children(W, h) : `<div class="empty-state">${illustration('children')}<b>${UI.emptyChildren}</b><p>${UI.childrenHelp}</p></div>`}</section>
+    ${h.kin.length ? `<section id="family-relatives" class="children-section"><h3 tabindex="-1">Relatives <span class="count">${h.kin.length}</span></h3>${relatives(W, h)}</section>` : ''}
+    ${allies.length ? `<section><h3>${UI.alliances} · ${allies.length}</h3><ul class="allies">${rows(allies, o => `<li>${ref(o, true)}<small>${Math.max(0, CFG.tieYears - (W.year - h.ties[o.id]))} years remaining</small></li>`)}</ul></section>` : ''}<div class="family-branch">${actionSection(W,'branch')}</div>${history}`;
 }
 
 function group(W, g) {
@@ -4419,7 +4438,7 @@ function sheet(W, open, picking, back = false) {
   let name, body, art='court', sub='', mark='';
   if (kind==='group') {
     name = ({trade:'Treasury',goys:'Taxes & public works',power:'Campaigns',court:'Court offices',seat:'Seat projects'})[arg] || GROUPS[arg];
-    art=({know:'scholar',trade:'market',goys:'land',seat:'land'})[arg] || 'court'; body=(arg==='family' ? actionShortcuts('family') : '')+group(W,arg); sub=arg==='family' ? 'House '+esc(h.name) : REGIONS[h.seat].name;
+    art=({know:'scholar',trade:'market',goys:'land',seat:'land'})[arg] || 'court'; body=group(W,arg); sub=arg==='family' ? 'House '+esc(h.name) : REGIONS[h.seat].name;
   } else if (kind==='actions') {
     name='All actions'; body=actionDirectory();
   } else if (kind==='action') {
@@ -4436,7 +4455,7 @@ function sheet(W, open, picking, back = false) {
     art=REGIONS[o.seat].name==='Egypt' ? 'nile' : 'court'; body=h && !picking ? houseDossier(W,h,o) : family(W,o.id);
   } else if (kind==='person') {
     const x=household(h)[arg]; if (!x) return sheet(W,'group:family',picking,back);
-    name=esc(x.n); sub='House '+esc(h.name); mark=portrait({cul:h.cul,head:x}); body=personPage(W,h,x);
+    name=esc(x.n); sub='House '+esc(h.name); mark=portrait({cul:h.cul,head:x}); body=personEntry(W,h,x,h.kids.includes(x) ? (heirOf(W,h)===x ? 'Heir' : 'Child') : temper(x));
 
   } else if (kind==='settings') {
     name='Settings & help'; body=`<button data-go="music">Toggle music</button><button data-go="title">Return to title</button>${fold('guide','How to play','Game guide',rows(Object.entries(GUIDE),([k,items])=>labelLine(esc((GROUPS[k] || k).replace(/^./,c=>c.toUpperCase()))) + rows(items,([n,t])=>'<p><b>'+esc(n)+'</b> '+esc(t)+'</p>')))}${stamp}`;
@@ -4715,6 +4734,14 @@ function act(id, raw, sure, childIndex) {
 }
 
 document.addEventListener('click', e => {
+  const jump = e.target.closest('[data-family-jump]');
+  if (jump) {
+    const section = document.getElementById(jump.dataset.familyJump);
+    if (section instanceof HTMLDetailsElement) section.open = true;
+    section?.querySelector('h3,summary')?.focus({preventScroll:true});
+    section?.scrollIntoView({block:'start'});
+    return;
+  }
   const el = e.target.closest('[data-go], [data-act], [data-open]');
   if (!el || el.disabled) return;
   const { go, act: id, open, t } = el.dataset;
