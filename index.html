@@ -607,12 +607,11 @@ summary small.bad { color:var(--bad); }
 .family-member>header .portrait { width:38px; height:42px; align-self:center; }
 .family-member h4 { margin:0; font:600 20px/1.15 Georgia,serif; }
 .family-member header p { font-size:13px; line-height:1.35; color:var(--dim); margin:2px 0 0; }
-.family-member .member-orders { grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr)); align-items:stretch; }
-.family-member .member-orders .order-choice { display:flex; flex-direction:column; justify-content:space-between; align-items:stretch; padding:6px; gap:4px; }
-.family-member .member-orders .order-choice b { font:650 13px/1.2 var(--body); }
-.family-member .member-orders button[data-act] { min-width:0; width:100%; }
-.family-member .member-orders .order-choice:only-child { flex-direction:row; align-items:center; }
-.family-member .member-orders .order-choice:only-child button { width:auto; min-width:70px; }
+.family-member header .member-facts { font-size:clamp(11px,3.15vw,13px); }
+.family-buttons { display:flex; flex-wrap:wrap; gap:5px; }
+.family-buttons button { min-height:44px; padding:4px 10px; font:600 13px/1.2 var(--body); }
+.family-buttons small { display:block; margin-top:1px; color:var(--gold); font:500 11px/1.2 var(--body); text-transform:none; letter-spacing:0; }
+.family-buttons .off small { color:#e2a48f; }
 .family-member .posts button { min-height:44px; }
 .family-member .index-label { margin:2px 0; }
 </style>
@@ -638,7 +637,7 @@ summary small.bad { color:var(--bad); }
 const __m = {};
 __m['js/config.js'] = (() => {
 // Every tunable number and every player-facing word lives here.
-const BUILD = 'Nov 28, 2026, 10:20 AM ET · 707d950';   // the bundler replaces this with the build time and commit
+const BUILD = 'Nov 28, 2026, 10:45 AM ET · f9ab352';   // the bundler replaces this with the build time and commit
 const LABEL = { game: 'Houses', folk: 'Goys' };          // folk: the class beneath the bloodlines
 const START = 0;
 const END = 2027;
@@ -4050,20 +4049,24 @@ function children(W, h) {
   return rows(h.kids, k => personEntry(W,h,k,k === heir ? 'Heir' : 'Child'));
 }
 function personEntry(W,h,x,role) {
-  const facts = [role, 'Age '+(W.year-x.b), trait(x.t), tipped(TIPS.ability,'Ability '+x.a+'/10')];
-  if (x.job) facts.push(JOBS[x.job].name);
-  if (x.m !== undefined) facts.push('Married into '+ref(house(W,x.m)));
+  const facts = ['Age '+(W.year-x.b), trait(x.t), tipped(TIPS.ability, 'Ability '+x.a+'/10'), role];
+  const marriage = x.m === undefined ? '' : '<p>Married into '+ref(house(W,x.m))+'</p>';
   const kin = h.kin.includes(x) ? `<p>Wants ${esc(WANTS[x.want].text)}${x.runs ? ' · Runs '+esc(HOLDINGS[x.runs.k].name)+' in '+esc(REGIONS[x.runs.r].name) : ''}</p>` : '';
   return `<article class="family-member" aria-label="${esc(x.n)}">
-    <header>${portrait({cul:h.cul,head:x})}<div><h4>${esc(x.n)}</h4><p>${facts.join(' · ')}</p>${kin}</div></header>
+    <header>${portrait({cul:h.cul,head:x})}<div><h4>${esc(x.n)}</h4><p class="member-facts">${facts.join(' · ')}</p>${marriage}${kin}</div></header>
     ${personOrders(W,h,x)}</article>`;
 }
 function personOrders(W, h, x) {
-  const kid = h.kids.includes(x), heir = heirOf(W, h) === x, of = (id, label, verb, line) => order(W, h, id, x, label, verb, line);
-  const own = kid ? [of('tutor'), x.heir ? '' : of('heir', heir ? 'Confirm as heir' : 'Name heir', heir ? 'Confirm' : 'Name heir')] : [of('stipend', x.paid ? 'Stop the stipend' : 'Pay a stipend', x.paid ? 'Stop' : 'Pay', pct(CFG.kin.stipend) + ' of your income per year')];
+  const kid = h.kids.includes(x), heir = heirOf(W, h) === x;
+  function button(id, label, terms = '') {
+    const a = ACTIONS[id], why = barred(W,h,id,x), fee = cost(W,h,id,x);
+    const detail = why ? why.split('. ')[0] : terms || (fee ? gold(fee)+' gold' : '');
+    return `<button data-act="${id}" data-t="${targetId(a,h,x)}" title="${esc(a.hint)}"${off(why)}>${esc(label)}${detail ? '<small>'+esc(detail)+'</small>' : ''}</button>`;
+  }
+  const own = kid ? [button('tutor','Tutor'), x.heir ? '' : button('heir', heir ? 'Confirm as heir' : 'Name heir')] : [button('stipend', x.paid ? 'Stop stipend' : 'Pay stipend', pct(CFG.kin.stipend)+' of income')];
   const grants = ACTIONS.grant.targets(W, h).filter(t => t.to === x).map(t => order(W, h, 'grant', t, `Run the ${HOLDINGS[t.r.vacant[t.n].k].name.toLowerCase()} of ${REGIONS[t.r.i].name}`));
   const rules = `One holder aged ${CFG.adult} or older for each job, among your children, relatives and the houses of your seat. A job someone else holds shows their name: tap it twice to replace them. Tap a lit job to relieve its holder.`;
-  return `<div class="member-orders order-list">${[...own,...grants].filter(Boolean).join('')}</div>`
+  return `<div class="family-buttons">${own.join('')}</div>${grants.length ? '<div class="order-list">'+grants.join('')+'</div>' : ''}`
     + `<section class="order-list">${labelLine(tipped(rules, 'Job at court'))}${posts(W, h, x)}</section>`
     + (kid && unwed(W, h).includes(x) ? marriageOffers(W, h, x) : '');
 }
