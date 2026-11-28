@@ -626,21 +626,24 @@ summary small.bad { color:var(--bad); }
 .member-switch { flex:none; display:flex; align-items:center; gap:9px; }
 .member-switch>span { display:grid; gap:1px; text-align:left; } .member-switch b { font-size:13.5px; }
 .member-switch small { color:var(--dim); font:400 12px/1.2 var(--body); text-transform:none; letter-spacing:0; }
-.member-switch button { min-height:44px; padding:9px 0; border:0; background:none; }
-.member-switch i { display:block; position:relative; width:46px; height:26px; border-radius:13px; background:#4a5666; transition:background .15s; }
-.member-switch i::after { content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#f3f1ea; transition:transform .15s; }
+.member-switch button,.member-switch button:active:not(:disabled) { min-height:44px; padding:9px 0; border:0; background:none; transform:none; }   /* no pressed plate behind the switch */
+.member-switch i { display:block; position:relative; width:46px; height:26px; border-radius:13px; background:#4a5666; transition:background .18s; }
+.member-switch i::after { content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#f3f1ea; transition:transform .18s; }
 .member-switch [aria-checked=true] i { background:#3d8f72; } .member-switch [aria-checked=true] i::after { transform:translateX(20px); }
 .member-order { flex:none; display:flex; flex-wrap:wrap; align-items:baseline; align-content:center; gap:0 5px; min-height:36px; padding:2px 10px; font:600 13px/1.15 var(--body); }
 .member-order small { color:var(--gold); font:500 11px/1.15 var(--body); text-transform:none; letter-spacing:0; } .member-order.off small { display:none; }
 .member-jobs { position:relative; margin-top:9px; border:1px solid #5d6f86; border-radius:9px; background:#1c3350; }
 .member-jobs>span[data-tip] { position:absolute; top:-10px; left:9px; padding:0 6px; border-radius:4px; background:#10212c; color:var(--gold); font:650 12.5px/18px var(--body); }
 .member-jobs .posts { grid-template-columns:repeat(4,minmax(max-content,1fr)); gap:0; }   /* four equal boxes; one widens only when its word would not fit */
-#sheet .member-jobs .posts button { min-width:0; min-height:40px; padding:5px 2px 3px; border:0; border-radius:0; background:none; font-size:13px; }
+#sheet .member-jobs .posts button { min-width:0; min-height:40px; padding:5px 2px 3px; border:0; border-radius:0; background:none; font-size:13px; transition:background .18s; }
+#sheet .member-jobs .posts button:active { transform:none; background:#2a456a; }
 #sheet .member-jobs .posts button+button { border-left:1px solid #5d6f86; }
 #sheet .member-jobs .posts button.on { background:#2f6b4c; color:#fff; }
 .member-jobs .posts button:first-child { border-radius:8px 0 0 8px; } .member-jobs .posts button:last-child { border-radius:0 8px 8px 0; }
 .member-note { font-size:12px; }
 .family-member .index-label { margin:2px 0; }
+.still,.still i,.still i::after { transition:none!important; }   /* a changed switch or job is first drawn as it was, without moving */
+@media(prefers-reduced-motion:reduce) { .member-switch i,.member-switch i::after,#sheet .member-jobs .posts button { transition:none; } }
 @media(max-width:350px) { .family-member h4 { font-size:19px; } .member-switch { gap:6px; } }
 .ruler-card { position:relative; }
 .ruler-card>button { position:absolute; inset:0; width:100%; height:100%; border:0; background:none; border-radius:12px; }
@@ -667,7 +670,7 @@ summary small.bad { color:var(--bad); }
 const __m = {};
 __m['js/config.js'] = (() => {
 // Every tunable number and every player-facing word lives here.
-const BUILD = 'Nov 28, 2026, 1:19 PM ET · 4453523';   // the bundler replaces this with the build time and commit
+const BUILD = 'Nov 28, 2026, 2:08 PM ET · 09bbe7a';   // the bundler replaces this with the build time and commit
 const LABEL = { game: 'Houses', folk: 'Goys' };          // folk: the class beneath the bloodlines
 const START = 0;
 const END = 2027;
@@ -2297,9 +2300,8 @@ function unseat(W, h, k) {
 // The warning before post k goes to `to`: someone else holds it, or `to` would leave another post for it. '' when neither.
 function taking(W, h, k, to, name) {
   const who = holder(W, h, k), post = JOBS[k].name.toLowerCase();
-  if (who === to) return '';
-  if (who) return who.head ? `House ${who.name} is your ${post}. Taking the post away will cost you its goodwill. Tap again to give it to ${name}.` : `${who.n} is your ${post}. Tap again to give the post to ${name} instead.`;
-  return to.job ? `${name} is your ${JOBS[to.job].name.toLowerCase()} and can hold one job. Tap again to make them ${post} and leave that job empty.` : '';
+  if (!who || who === to) return '';
+  return who.head ? `House ${who.name} is your ${post}. Taking the post away will cost you its goodwill. Tap again to give it to ${name}.` : `${who.n} is your ${post}. Tap again to give the post to ${name} instead.`;
 }
 const seatOf = (W, h) => W.regions[h.seat];
 const court = (W, h) => locals(W, seatOf(W, h)).filter(o => o !== h);   // the other houses of the seat
@@ -4770,6 +4772,10 @@ function act(id, raw, sure, childIndex) {
   if (!shown) G.said = a.said?.(W, h, t) ?? (W.log.length > said ? W.log.at(-1).txt : `${a.label}: done.`);
 }
 
+// The switches and job buttons on the open page, and whether each is on.
+const toggles = () => [...$('sheet').querySelectorAll('[role=switch], .posts button')], key = x => x.dataset.act + ':' + x.dataset.t;
+const lit = x => (x.hasAttribute('aria-checked') ? x.getAttribute('aria-checked') === 'true' : x.classList.contains('on'));
+const light = (x, on) => (x.hasAttribute('aria-checked') ? x.setAttribute('aria-checked', on) : x.classList.toggle('on', on));
 document.addEventListener('click', e => {
   const jump = e.target.closest('[data-family-jump]');
   if (jump) {
@@ -4793,7 +4799,12 @@ document.addEventListener('click', e => {
   else navigate(open, el.dataset.root === 'true');
   music(G.muted);
   store.save();
+  const before = new Map(toggles().map(x => [key(x), lit(x)]));
   render();
+  // The page is redrawn on every tap, so a switch or job that changed is drawn as it was for one frame, then released for its slide or fade to play.
+  const changed = toggles().filter(x => before.has(key(x)) && before.get(key(x)) !== lit(x));
+  const flip = still => changed.forEach(x => { x.classList.toggle('still', still); light(x, !lit(x)); });
+  flip(true); requestAnimationFrame(() => requestAnimationFrame(() => flip(false)));
   if (el.dataset.reveal) {
     const section = $('sheet').querySelector(`[data-section="${el.dataset.reveal}"]`);
     if (section) {
