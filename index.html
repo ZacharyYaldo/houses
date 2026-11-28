@@ -549,10 +549,9 @@ summary small.bad { color:var(--bad); }
 .picking.panel-open .pick-cue { display:none; }
 .unseen { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .picking #sheet { top:calc(50% + 10px); }
-.picking .return-bar { position:relative; z-index:1; background:none; }   /* the banner runs up behind the Map button, which keeps its full height */
-.picking #sheet .return-bar .return-link { background:none; }
-.picking .dynasty-banner { min-height:0; margin-top:-44px; padding-block:34px 10px; }
-.picking .dynasty-banner>.illustration { top:auto; bottom:6px; transform:none; }
+.picking .return-bar { position:relative; z-index:1; height:34px; background:#0b1722; }   /* a thin dark strip; the Map button keeps its full height by reaching 10px over the banner */
+.picking #sheet .return-bar .return-link { align-items:flex-start; min-height:44px; padding-top:9px; background:none; }
+.picking .dynasty-banner { min-height:0; padding-block:3px 10px; }
 .picking .dynasty-banner>.illustration { width:58px; height:58px; }
 #land-picker { color:var(--gold); background:var(--deep); border:none; min-height:40px; font:inherit; font-weight:650; }
 .directory-row small,.dossier-fold small,.ledger-line small,.dynasty-banner p { text-transform:none; letter-spacing:normal; }
@@ -665,7 +664,7 @@ summary small.bad { color:var(--bad); }
 const __m = {};
 __m['js/config.js'] = (() => {
 // Every tunable number and every player-facing word lives here.
-const BUILD = 'Nov 28, 2026, 12:12 PM ET · 262e3f3';   // the bundler replaces this with the build time and commit
+const BUILD = 'Nov 28, 2026, 12:57 PM ET · f7b7cf1';   // the bundler replaces this with the build time and commit
 const LABEL = { game: 'Houses', folk: 'Goys' };          // folk: the class beneath the bloodlines
 const START = 0;
 const END = 2027;
