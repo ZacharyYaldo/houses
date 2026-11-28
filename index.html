@@ -548,8 +548,11 @@ summary small.bad { color:var(--bad); }
 .picking #news { position:absolute; z-index:2; left:0; right:0; bottom:calc(22px + env(safe-area-inset-bottom)); min-height:0; max-height:none; padding:0 16px; text-align:center; white-space:normal; background:none; border:0; cursor:default; pointer-events:none; font:600 15px/1.3 Georgia,serif; color:#e7d4a9; text-shadow:0 1px 3px #000; }
 .picking.panel-open .pick-cue { display:none; }
 .unseen { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-.picking #sheet { top:50%; }
-.picking .dynasty-banner { min-height:0; padding-block:4px 10px; }
+.picking #sheet { top:calc(50% + 10px); }
+.picking .return-bar { position:relative; z-index:1; background:none; }   /* the banner runs up behind the Map button, which keeps its full height */
+.picking #sheet .return-bar .return-link { background:none; }
+.picking .dynasty-banner { min-height:0; margin-top:-44px; padding-block:34px 10px; }
+.picking .dynasty-banner>.illustration { top:auto; bottom:6px; transform:none; }
 .picking .dynasty-banner>.illustration { width:58px; height:58px; }
 #land-picker { color:var(--gold); background:var(--deep); border:none; min-height:40px; font:inherit; font-weight:650; }
 .directory-row small,.dossier-fold small,.ledger-line small,.dynasty-banner p { text-transform:none; letter-spacing:normal; }
@@ -644,7 +647,7 @@ summary small.bad { color:var(--bad); }
 const __m = {};
 __m['js/config.js'] = (() => {
 // Every tunable number and every player-facing word lives here.
-const BUILD = 'Nov 28, 2026, 11:28 AM ET · 9f9e551';   // the bundler replaces this with the build time and commit
+const BUILD = 'Nov 28, 2026, 11:28 AM ET · baa4a34';   // the bundler replaces this with the build time and commit
 const LABEL = { game: 'Houses', folk: 'Goys' };          // folk: the class beneath the bloodlines
 const START = 0;
 const END = 2027;
