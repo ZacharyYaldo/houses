@@ -634,14 +634,14 @@ summary small.bad { color:var(--bad); }
 .member-order small { color:var(--gold); font:500 11px/1.15 var(--body); text-transform:none; letter-spacing:0; } .member-order.off small { display:none; }
 .member-jobs { position:relative; margin-top:9px; border:1px solid #5d6f86; border-radius:9px; background:#1c3350; }
 .member-jobs>span[data-tip] { position:absolute; top:-10px; left:9px; padding:0 6px; border-radius:4px; background:#10212c; color:var(--gold); font:650 12.5px/18px var(--body); }
-.member-jobs .posts { grid-template-columns:1.05fr 1.3fr 1fr .8fr; gap:0; }
+.member-jobs .posts { grid-template-columns:repeat(4,minmax(max-content,1fr)); gap:0; }   /* four equal boxes; one widens only when its word would not fit */
 #sheet .member-jobs .posts button { min-width:0; min-height:40px; padding:5px 2px 3px; border:0; border-radius:0; background:none; font-size:13px; }
 #sheet .member-jobs .posts button+button { border-left:1px solid #5d6f86; }
 #sheet .member-jobs .posts button.on { background:#2f6b4c; color:#fff; }
 .member-jobs .posts button:first-child { border-radius:8px 0 0 8px; } .member-jobs .posts button:last-child { border-radius:0 8px 8px 0; }
 .member-note { font-size:12px; }
 .family-member .index-label { margin:2px 0; }
-@media(max-width:350px) { #sheet .member-jobs .posts button { font-size:11.5px; } .family-member h4 { font-size:19px; } .member-switch { gap:6px; } }
+@media(max-width:350px) { .family-member h4 { font-size:19px; } .member-switch { gap:6px; } }
 .ruler-card { position:relative; }
 .ruler-card>button { position:absolute; inset:0; width:100%; height:100%; border:0; background:none; border-radius:12px; }
 </style>
@@ -667,7 +667,7 @@ summary small.bad { color:var(--bad); }
 const __m = {};
 __m['js/config.js'] = (() => {
 // Every tunable number and every player-facing word lives here.
-const BUILD = 'Nov 28, 2026, 1:12 PM ET · 3ce7472';   // the bundler replaces this with the build time and commit
+const BUILD = 'Nov 28, 2026, 1:19 PM ET · 4453523';   // the bundler replaces this with the build time and commit
 const LABEL = { game: 'Houses', folk: 'Goys' };          // folk: the class beneath the bloodlines
 const START = 0;
 const END = 2027;
